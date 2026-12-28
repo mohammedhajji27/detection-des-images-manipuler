@@ -1,0 +1,16 @@
+# Données et résultats locaux
+data/**
+!data/README.md
+reports/*.pdf
+reports/*.png
+
+# Poids des réseaux (trop volumineux pour un dépôt Git standard)
+models/*.pth
+models/*.pt
+!models/README.md
+
+# Python et notebooks
+.venv/
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/

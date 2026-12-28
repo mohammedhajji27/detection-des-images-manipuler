@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="980" viewBox="0 0 1500 980">
+<defs>
+  <marker id="arrow" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto"><path d="M1 1 L11 6 L1 11 Z" fill="#52627a"/></marker>
+  <linearGradient id="bg" x2="0" y2="1"><stop stop-color="#f8fbff"/><stop offset="1" stop-color="#eef3fa"/></linearGradient>
+  <style>
+    .title{font:700 34px 'Segoe UI',Arial;fill:#14243a}.sub{font:18px 'Segoe UI',Arial;fill:#52627a}
+    .head{font:700 20px 'Segoe UI',Arial;fill:#17324d}.txt{font:16px 'Segoe UI',Arial;fill:#25384d}
+    .small{font:14px 'Segoe UI',Arial;fill:#41566d}.box{stroke:#7890aa;stroke-width:2;rx:14}
+    .arrow{stroke:#52627a;stroke-width:3;fill:none;marker-end:url(#arrow)}
+  </style>
+</defs>
+<rect width="1500" height="980" fill="url(#bg)"/>
+<text x="60" y="62" class="title">DeepLabV3+ avec encodeur ResNet34</text>
+<text x="60" y="96" class="sub">Modèle de segmentation : combine le contexte global et les détails spatiaux pour produire un masque</text>
+
+<text x="60" y="150" class="head">Structure du modèle</text>
+<rect x="60" y="190" width="190" height="110" fill="#e4f1ff" class="box"/>
+<text x="155" y="229" text-anchor="middle" class="head">Image RGB</text><text x="155" y="258" text-anchor="middle" class="txt">384 × 384 × 3</text>
+<rect x="315" y="175" width="260" height="140" fill="#dbeafe" class="box"/>
+<text x="445" y="215" text-anchor="middle" class="head">Encodeur ResNet34</text><text x="445" y="245" text-anchor="middle" class="txt">caractéristiques profondes</text><text x="445" y="273" text-anchor="middle" class="small">+ carte basse résolution</text>
+<rect x="665" y="175" width="260" height="140" fill="#eee8ff" class="box"/>
+<text x="795" y="215" text-anchor="middle" class="head">ASPP</text><text x="795" y="245" text-anchor="middle" class="txt">contexte multi-échelle</text><text x="795" y="273" text-anchor="middle" class="small">convolutions dilatées</text>
+<rect x="1015" y="175" width="260" height="140" fill="#e1f5ec" class="box"/>
+<text x="1145" y="215" text-anchor="middle" class="head">Décodeur V3+</text><text x="1145" y="245" text-anchor="middle" class="txt">fusion + upsampling</text><text x="1145" y="273" text-anchor="middle" class="small">détails spatiaux récupérés</text>
+<rect x="1360" y="190" width="100" height="110" fill="#ffe9df" class="box"/>
+<text x="1410" y="225" text-anchor="middle" class="head">Tête</text><text x="1410" y="253" text-anchor="middle" class="small">conv.</text><text x="1410" y="275" text-anchor="middle" class="small">1 canal</text>
+<path d="M250 245 H315 M575 245 H665 M925 245 H1015 M1275 245 H1360" class="arrow"/>
+<path d="M1410 300 V355" class="arrow"/>
+<rect x="1280" y="370" width="230" height="90" fill="#fff2cc" class="box"/>
+<text x="1395" y="407" text-anchor="middle" class="head">Logits 1 canal</text><text x="1395" y="435" text-anchor="middle" class="txt">sigmoid → probabilité</text>
+<path d="M1280 415 H1120" class="arrow"/>
+<rect x="850" y="370" width="270" height="90" fill="#ffe3e3" class="box"/>
+<text x="985" y="407" text-anchor="middle" class="head">Masque prédit</text><text x="985" y="435" text-anchor="middle" class="txt">seuil → pixels suspects</text>
+<path d="M445 315 C445 350 1145 350 1145 315" stroke="#2980b9" stroke-width="3" stroke-dasharray="8 7" fill="none" marker-end="url(#arrow)"/>
+<text x="795" y="344" text-anchor="middle" class="small">La carte de bas niveau de ResNet34 rejoint le décodeur</text>
+
+<text x="60" y="530" class="head">Fonctions utilisées dans le notebook</text>
+<rect x="60" y="555" width="440" height="330" fill="#ffffff" class="box"/>
+<text x="88" y="595" class="head">1. Prétraitement</text>
+<text x="88" y="630" class="txt">• cv2.imread : lire la photo</text>
+<text x="88" y="662" class="txt">• cv2.cvtColor : BGR → RGB</text>
+<text x="88" y="694" class="txt">• resize_with_padding : redimensionner</text>
+<text x="108" y="722" class="small">sans déformer, compléter avec du padding</text>
+<text x="88" y="758" class="txt">• normalisation ImageNet (mean / std)</text>
+<text x="88" y="790" class="txt">• tensor PyTorch : forme [1, 3, 384, 384]</text>
+<rect x="530" y="555" width="440" height="330" fill="#ffffff" class="box"/>
+<text x="558" y="595" class="head">2. Inférence et masque</text>
+<text x="558" y="630" class="txt">• model.eval() : mode évaluation</text>
+<text x="558" y="662" class="txt">• torch.no_grad() : sans gradients</text>
+<text x="558" y="694" class="txt">• model(tensor) : calcule les logits</text>
+<text x="558" y="726" class="txt">• torch.sigmoid(logits) : scores 0–1</text>
+<text x="558" y="758" class="txt">• score ≥ seuil (best_threshold ou 0,5)</text>
+<text x="558" y="790" class="txt">→ masque binaire des zones signalées</text>
+<rect x="1000" y="555" width="440" height="330" fill="#ffffff" class="box"/>
+<text x="1028" y="595" class="head">3. Lecture du résultat</text>
+<text x="1028" y="630" class="txt">• pourcentage de pixels signalés</text>
+<text x="1028" y="662" class="txt">• superposition rouge sur la photo</text>
+<text x="1028" y="710" class="small">La carte localise les zones suspectes.</text>
+<text x="1028" y="738" class="small">Elle ne certifie pas une manipulation.</text>
+<text x="1028" y="786" class="small">Poids : best_deeplabv3plus_resnet34.pth</text>
+<text x="60" y="935" class="small">Projet CASIA2 • entrée attendue : image couleur • sortie : carte de segmentation</text>
+</svg>
