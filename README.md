@@ -8,12 +8,15 @@ Ce projet expérimente la segmentation de zones potentiellement manipulées dans
 
 ```text
 projet-detection-images/
+├── app.py                # application web Streamlit
+├── inference.py          # chargement des modèles, prétraitement et inférence
 ├── data/                 # données locales, non suivies par Git
 ├── models/               # poids entraînés, non suivis par Git
 ├── notebooks/
 │   └── projet_deep_L.ipynb
 ├── reports/              # rapport PDF final
 ├── schemas_modeles/      # schémas des architectures et des couches
+├── requirements.txt
 └── README.md
 ```
 
@@ -46,14 +49,29 @@ Active ensuite l’environnement :
 source .venv/bin/activate
 ```
 
-Installe les bibliothèques nécessaires au notebook :
+Installe les bibliothèques nécessaires (notebook et application web) :
 
 ```bash
 python -m pip install --upgrade pip
-python -m pip install jupyter ipykernel torch torchvision segmentation-models-pytorch opencv-python numpy pandas matplotlib albumentations scikit-learn tqdm
+python -m pip install -r requirements.txt
 ```
 
 Pour installer PyTorch avec CUDA, utilise la commande correspondant à ta configuration sur le site officiel de PyTorch.
+
+## Lancer l’application web (Streamlit)
+
+Assure-toi d’avoir placé les poids entraînés dans le dossier `models/` :
+
+- `models/best_unet_resnet34.pth`
+- `models/best_deeplabv3plus_resnet34.pth`
+
+Puis lance l’interface interactive depuis le dossier du projet :
+
+```bash
+streamlit run app.py
+```
+
+L’application permet de téléverser une image (JPG, JPEG ou PNG), de choisir U-Net, DeepLabV3+ ou les deux, de régler le seuil de détection et de visualiser les masques et superpositions rouges. Les images téléversées sont traitées uniquement en mémoire et ne sont ni enregistrées sur le serveur ni conservées après l’analyse.
 
 ## Préparer les fichiers
 

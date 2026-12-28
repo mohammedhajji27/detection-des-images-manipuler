@@ -1,9 +1,11 @@
+streamlit
+pillow
 jupyter
 ipykernel
 torch
 torchvision
 segmentation-models-pytorch
-opencv-python
+opencv-python-headless
 numpy
 pandas
 matplotlib
