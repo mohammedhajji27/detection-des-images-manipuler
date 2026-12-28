@@ -1,0 +1,7 @@
+[server]
+# La surveillance automatique des fichiers atteint la limite inotify du conteneur.
+# Elle n'est pas nécessaire en production.
+fileWatcherType = "none"
+
+[browser]
+gatherUsageStats = false
