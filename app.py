@@ -21,8 +21,40 @@ from inference import (
 
 st.set_page_config(
     page_title="Détection de manipulations d'images",
+    page_icon="🔍",
     layout="wide",
+    initial_sidebar_state="expanded",
 )
+
+
+def inject_custom_css() -> None:
+    """Améliore la lisibilité et la présentation tout en restant compatible thème clair/sombre."""
+    st.markdown(
+        """
+        <style>
+        .block-container {
+            padding-top: 2rem;
+            padding-bottom: 2.5rem;
+        }
+        .hero-box {
+            padding: 1.25rem 1.5rem;
+            border-radius: 0.75rem;
+            border: 1px solid rgba(128, 128, 128, 0.25);
+            background: rgba(128, 128, 128, 0.06);
+            margin-bottom: 1rem;
+        }
+        .hero-box h1 {
+            margin: 0 0 0.4rem 0;
+            font-size: 1.85rem;
+        }
+        .hero-box p {
+            margin: 0;
+            opacity: 0.9;
+        }
+        </style>
+        """,
+        unsafe_allow_html=True,
+    )
 
 
 @st.cache_resource(show_spinner="Chargement du modèle...")
@@ -63,16 +95,34 @@ def read_uploaded_image(uploaded_file) -> np.ndarray:
 
 
 def main() -> None:
-    st.title("Détection et localisation de manipulations d'images")
-    st.write(
-        "Comparez les cartes d'alerte produites par **U-Net (ResNet34 + attention SCSE)** "
-        "et **DeepLabV3+ (ResNet34)** sur une image téléversée."
+    inject_custom_css()
+
+    st.markdown(
+        """
+        <div class="hero-box">
+            <h1>Détection et localisation de manipulations d'images</h1>
+            <p>
+                Comparez les zones signalées par <strong>U-Net (ResNet34 + attention SCSE)</strong>
+                et <strong>DeepLabV3+ (ResNet34)</strong> sur une image téléversée.
+            </p>
+        </div>
+        """,
+        unsafe_allow_html=True,
     )
 
-    st.info(
-        "Les zones affichées sont des alertes du modèle et ne prouvent pas à elles seules "
-        "une manipulation. Les résultats peuvent varier selon l’image."
-    )
+    col_warn, col_scope = st.columns(2)
+    with col_warn:
+        st.info(
+            "**Avertissement :** Les zones affichées sont des alertes du modèle et ne prouvent "
+            "pas à elles seules une manipulation. Les résultats peuvent varier selon l’image."
+        )
+    with col_scope:
+        st.warning(
+            "**Périmètre des modèles (type CASIA2) :** Ces modèles ciblent les manipulations locales "
+            "(insertion d’un élément ou d’un sticker provenant d’une autre image, copier-coller d’une zone). "
+            "Ils ne sont **pas** conçus pour détecter des retouches globales comme un filtre, un changement "
+            "de luminosité/contraste ou une compression."
+        )
 
     device = get_device()
 
@@ -135,30 +185,48 @@ def main() -> None:
             "et ne sont pas conservées par l'application."
         )
 
-    uploaded_file = st.file_uploader(
-        "Téléversez une image (JPG, JPEG ou PNG)",
-        type=["jpg", "jpeg", "png"],
-    )
+    with st.container(border=True):
+        uploaded_file = st.file_uploader(
+            "Téléversez une image (JPG, JPEG ou PNG)",
+            type=["jpg", "jpeg", "png"],
+        )
 
-    if uploaded_file is None:
-        st.caption("Sélectionnez une image ci-dessus puis cliquez sur **Lancer l'analyse**.")
-        return
+        if uploaded_file is None:
+            st.caption(
+                "Sélectionnez une image ci-dessus (par exemple une image contenant un ajout ou montage local), "
+                "puis cliquez sur **Lancer l'analyse**."
+            )
+            return
 
-    try:
-        image_rgb = read_uploaded_image(uploaded_file)
-    except Exception as exc:  # noqa: BLE001
-        st.error(f"Impossible de lire cette image ({type(exc).__name__}: {exc}).")
-        return
+        try:
+            image_rgb = read_uploaded_image(uploaded_file)
+        except Exception as exc:  # noqa: BLE001
+            st.error(f"Impossible de lire cette image ({type(exc).__name__}: {exc}).")
+            return
 
-    st.caption(
-        f"Image chargée en mémoire : `{uploaded_file.name}` "
-        f"({image_rgb.shape[1]} × {image_rgb.shape[0]} px). Aucune sauvegarde sur disque."
-    )
-
-    run_clicked = st.button("Lancer l'analyse", type="primary")
+        info_col, btn_col = st.columns([3, 1], vertical_alignment="center")
+        with info_col:
+            st.caption(
+                f"Image chargée en mémoire : `{uploaded_file.name}` "
+                f"({image_rgb.shape[1]} × {image_rgb.shape[0]} px). "
+                "Aucune sauvegarde sur le serveur."
+            )
+        with btn_col:
+            run_clicked = st.button("Lancer l'analyse", type="primary", use_container_width=True)
 
     if not run_clicked:
-        st.image(image_rgb, caption="Aperçu de l'image originale", width=384)
+        preview_col, summary_col = st.columns([1, 1])
+        with preview_col:
+            with st.container(border=True):
+                st.subheader("Aperçu de l'image")
+                st.image(image_rgb, use_container_width=True)
+        with summary_col:
+            with st.container(border=True):
+                st.subheader("Configuration sélectionnée")
+                st.markdown(f"- **Modèle(s)** : {model_choice}")
+                st.markdown(f"- **Seuil de décision** : `{threshold:.2f}`")
+                st.markdown("- **Prétraitement** : redimensionnement avec padding vers `384 × 384`, puis remise à la taille d'origine")
+                st.caption("Cliquez sur **Lancer l'analyse** pour afficher les masques et superpositions.")
         return
 
     for key, err_msg in load_errors.items():
@@ -178,33 +246,37 @@ def main() -> None:
             for key, model in loaded_models.items()
         }
 
+    st.subheader("Résultats de l'analyse")
     columns = st.columns(1 + len(results))
 
     with columns[0]:
-        st.subheader("Image originale")
-        st.image(image_rgb, use_container_width=True)
+        with st.container(border=True):
+            st.markdown("#### Image originale")
+            st.caption(f"Dimensions : {image_rgb.shape[1]} × {image_rgb.shape[0]} px")
+            st.image(image_rgb, use_container_width=True)
 
     for col, (key, res) in zip(columns[1:], results.items()):
         spec = MODEL_SPECS[key]
         with col:
-            st.subheader(spec.label)
-            st.metric(
-                label="Proportion de pixels signalés par le modèle",
-                value=f"{res['flagged_pct']:.2f} %",
-            )
-            overlay_rgb = create_overlay(image_rgb, res["mask"])
-            mask_img = mask_to_uint8(res["mask"])
+            with st.container(border=True):
+                st.markdown(f"#### {spec.label}")
+                st.metric(
+                    label="Proportion de pixels signalés par le modèle",
+                    value=f"{res['flagged_pct']:.2f} %",
+                )
+                overlay_rgb = create_overlay(image_rgb, res["mask"])
+                mask_img = mask_to_uint8(res["mask"])
 
-            st.image(
-                overlay_rgb,
-                caption="Superposition rouge des zones signalées",
-                use_container_width=True,
-            )
-            st.image(
-                mask_img,
-                caption=f"Masque binaire (seuil {threshold:.2f})",
-                use_container_width=True,
-            )
+                st.image(
+                    overlay_rgb,
+                    caption="Superposition rouge des zones signalées",
+                    use_container_width=True,
+                )
+                st.image(
+                    mask_img,
+                    caption=f"Masque binaire (seuil {threshold:.2f})",
+                    use_container_width=True,
+                )
 
 
 if __name__ == "__main__":
