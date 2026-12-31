@@ -102,8 +102,9 @@ def main() -> None:
         <div class="hero-box">
             <h1>Détection et localisation de manipulations d'images</h1>
             <p>
-                Comparez les zones signalées par <strong>U-Net (ResNet34 + attention SCSE)</strong>
-                et <strong>DeepLabV3+ (ResNet34)</strong> sur une image téléversée.
+                Comparez les zones signalées par <strong>U-Net CASIA2 (ResNet34 + SCSE)</strong>,
+                <strong>DeepLabV3+ CASIA2 (ResNet34)</strong> et
+                <strong>U-Net DEAL-300K (ResNet34 + SCSE)</strong> sur une image téléversée.
             </p>
         </div>
         """,
@@ -118,10 +119,10 @@ def main() -> None:
         )
     with col_scope:
         st.warning(
-            "**Périmètre des modèles (type CASIA2) :** Ces modèles ciblent les manipulations locales "
-            "(insertion d’un élément ou d’un sticker provenant d’une autre image, copier-coller d’une zone). "
-            "Ils ne sont **pas** conçus pour détecter des retouches globales comme un filtre, un changement "
-            "de luminosité/contraste ou une compression."
+            "**Périmètre des modèles :** Les modèles **CASIA2** ciblent les montages locaux "
+            "(insertion d’un élément ou d’un sticker, copier-coller d’une zone) ; le modèle **DEAL-300K** "
+            "cible les retouches par IA / diffusion (seuil optimal calibré sur validation : `0.30`). "
+            "Ils ne sont **pas** conçus pour détecter des retouches globales (filtre, luminosité/contraste, compression)."
         )
 
     device = get_device()
@@ -129,15 +130,13 @@ def main() -> None:
     with st.sidebar:
         st.header("Paramètres d'analyse")
 
-        model_choice = st.radio(
+        all_labels = [spec.label for spec in MODEL_SPECS.values()]
+        selected_labels = st.multiselect(
             "Modèles à exécuter",
-            options=[
-                "Les deux modèles",
-                MODEL_SPECS["unet"].label,
-                MODEL_SPECS["deeplabv3plus"].label,
-            ],
-            index=0,
+            options=all_labels,
+            default=all_labels,
         )
+        model_choice = ", ".join(selected_labels) if selected_labels else "Aucun"
 
         threshold = st.slider(
             "Seuil de décision (score par pixel)",
@@ -152,15 +151,9 @@ def main() -> None:
         st.subheader("État des modèles")
         st.caption(f"Périphérique d'inférence : `{device.type.upper()}`")
 
-        selected_keys = (
-            ["unet", "deeplabv3plus"]
-            if model_choice == "Les deux modèles"
-            else [
-                key
-                for key, spec in MODEL_SPECS.items()
-                if spec.label == model_choice
-            ]
-        )
+        selected_keys = [
+            key for key, spec in MODEL_SPECS.items() if spec.label in selected_labels
+        ]
 
         loaded_models = {}
         load_errors = {}
@@ -175,8 +168,9 @@ def main() -> None:
 
         if load_errors:
             st.caption(
-                "Placez les fichiers `best_unet_resnet34.pth` et "
-                "`best_deeplabv3plus_resnet34.pth` dans le dossier `models/`."
+                "Placez les fichiers `.pth` attendus (`best_unet_resnet34.pth`, "
+                "`best_deeplabv3plus_resnet34.pth`, `best_unet_resnet34_deal300k.pth`) "
+                "dans le dossier `models/`."
             )
 
         st.divider()

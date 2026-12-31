@@ -65,15 +65,21 @@ def build_deeplabv3plus() -> nn.Module:
 MODEL_SPECS: dict[str, ModelSpec] = {
     "unet": ModelSpec(
         key="unet",
-        label="U-Net (ResNet34 + SCSE)",
+        label="U-Net CASIA2 (ResNet34 + SCSE)",
         filename="best_unet_resnet34.pth",
         builder=build_unet,
     ),
     "deeplabv3plus": ModelSpec(
         key="deeplabv3plus",
-        label="DeepLabV3+ (ResNet34)",
+        label="DeepLabV3+ CASIA2 (ResNet34)",
         filename="best_deeplabv3plus_resnet34.pth",
         builder=build_deeplabv3plus,
+    ),
+    "unet_deal300k": ModelSpec(
+        key="unet_deal300k",
+        label="U-Net DEAL-300K (ResNet34 + SCSE)",
+        filename="best_unet_resnet34_deal300k.pth",
+        builder=build_unet,
     ),
 }
 
